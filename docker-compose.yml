@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: supermarket_db
+    environment:
+      POSTGRES_USER: erpuser
+      POSTGRES_PASSWORD: erppassword
+      POSTGRES_DB: supermarket_erp
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erpuser -d supermarket_erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplicación ERP
+  app:
+    build: .
+    container_name: supermarket_erp
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: erpuser
+      DB_PASSWORD: erppassword
+      DB_NAME: supermarket_erp
+      JWT_SECRET: tu_secreto_super_seguro_cambialo_en_produccion
+      NODE_ENV: development
+      EMAIL_HOST: smtp.example.com
+      EMAIL_PORT: 587
+      EMAIL_USER: tu_email@example.com
+      EMAIL_PASS: tu_password
+      EMAIL_FROM: noreply@supermarket-erp.com
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
